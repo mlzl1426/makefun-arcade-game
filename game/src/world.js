@@ -701,29 +701,45 @@ export function setupShotScene(state, name) {
   state.autopilot = true;
   state.player.shieldTimer = 30;
   if (name === "play") {
-    state.wave = 3;
-    state.score = 12450;
+    state.wave = 4;
+    state.score = 26800;
     state.lives = 3;
-    state.kills = 21;
-    state.chain = 17;
+    state.kills = 43;
+    state.chain = 27;
     state.chainTimer = 2.3;
-    state.multiplier = 4;
-    state.nextExtraLifeAt = 24000;
-    state.spawnQueue = ["dart", "lancer", "dart", "weaver"];
+    state.multiplier = 6;
+    state.nextExtraLifeAt = 36000;
+    state.spawnQueue = ["dart", "lancer", "dart", "weaver", "bulwark"];
     placeShotEnemies(state, [
       ["dart", 300, 260], ["dart", 980, 240], ["bulwark", 900, 520],
       ["lancer", 260, 560], ["weaver", 640, 220], ["dart", 520, 640],
       ["bulwark", 340, 420], ["dart", 770, 330], ["lancer", 1080, 640],
+      ["dart", 460, 300], ["weaver", 840, 640], ["dart", 160, 380],
+      ["lancer", 700, 470], ["dart", 1120, 180],
     ]);
     state.cores = [
       { x: 560, y: 430, vx: 0, vy: 0, radius: 9, life: 9, spin: 0.4 },
       { x: 720, y: 520, vx: 0, vy: 0, radius: 9, life: 9, spin: 1.2 },
       { x: 430, y: 560, vx: 0, vy: 0, radius: 9, life: 9, spin: 2.1 },
+      { x: 880, y: 380, vx: 0, vy: 0, radius: 9, life: 9, spin: 0.9 },
     ];
     state.orbs = [
       { x: 660, y: 300, vx: -40, vy: 130, radius: 7, life: 5, grazeCooldown: 0 },
       { x: 600, y: 380, vx: 55, vy: 110, radius: 7, life: 5, grazeCooldown: 0 },
+      { x: 520, y: 330, vx: 70, vy: 90, radius: 7, life: 5, grazeCooldown: 0 },
+      { x: 740, y: 420, vx: -65, vy: 80, radius: 7, life: 5, grazeCooldown: 0 },
+      { x: 580, y: 500, vx: 40, vy: -100, radius: 7, life: 5, grazeCooldown: 0 },
+      { x: 700, y: 560, vx: -50, vy: -90, radius: 7, life: 5, grazeCooldown: 0 },
+      { x: 470, y: 450, vx: 90, vy: 60, radius: 7, life: 5, grazeCooldown: 0 },
+      { x: 810, y: 300, vx: -80, vy: 70, radius: 7, life: 5, grazeCooldown: 0 },
     ];
+    burst(state, 770, 330, "#ff4d8d", 26, 260);
+    burst(state, 340, 420, "#ffd166", 22, 220);
+    burst(state, 640, 220, "#37d5ff", 20, 240);
+    burst(state, state.player.x, state.player.y, "#7CFC9B", 14, 180);
+    addFloater(state, 770, 300, "DART +600", "#ffd166", 20);
+    addFloater(state, 560, 405, "CORE +300", "#ffd166", 20);
+    addFloater(state, 640, 195, "GRAZE +12", "#aef3ff", 18);
     state.banner = { title: "", sub: "", timer: 0 };
   } else if (name === "storm") {
     state.wave = 5;
@@ -739,13 +755,25 @@ export function setupShotScene(state, name) {
       ["dart", 220, 220], ["dart", 420, 180], ["dart", 860, 200], ["dart", 1060, 320],
       ["bulwark", 300, 520], ["bulwark", 980, 560], ["lancer", 640, 240],
       ["weaver", 180, 420], ["weaver", 1100, 500], ["dart", 700, 660],
+      ["dart", 540, 560], ["lancer", 880, 420], ["weaver", 420, 640],
+      ["dart", 1140, 640], ["bulwark", 640, 640],
     ]);
-    for (let i = 0; i < 7; i += 1) {
+    for (let i = 0; i < 18; i += 1) {
+      const angle = (i / 18) * Math.PI * 2;
+      const ring = 150 + (i % 3) * 70;
       state.orbs.push({
-        x: 240 + i * 130, y: 300 + (i % 3) * 90,
-        vx: 60 - i * 14, vy: 120, radius: 7, life: 5, grazeCooldown: 0,
+        x: state.player.x + Math.cos(angle) * ring,
+        y: state.player.y + Math.sin(angle) * ring * 0.72,
+        vx: Math.cos(angle + 1.2) * 90, vy: Math.sin(angle + 1.2) * 90,
+        radius: 7, life: 5, grazeCooldown: 0,
       });
     }
+    burst(state, 640, 240, "#ff4d8d", 30, 280);
+    burst(state, 300, 520, "#ffd166", 24, 240);
+    burst(state, 980, 560, "#37d5ff", 24, 240);
+    burst(state, state.player.x, state.player.y, "#7CFC9B", 18, 200);
+    addFloater(state, 640, 210, "LANCER +1400", "#ffd166", 20);
+    addFloater(state, state.player.x + 90, state.player.y - 40, "GRAZE +12", "#aef3ff", 18);
     state.banner = { title: "PRISM STORM", sub: "SURVIVE THE DENSE FIELD", timer: 2.1 };
   } else if (name === "over") {
     state.wave = 6;

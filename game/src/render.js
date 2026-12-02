@@ -32,6 +32,33 @@ function drawBackground(ctx, state) {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, ARENA.width, ARENA.height);
 
+  const nebulae = [
+    { x: 300, y: 260, r: 330, color: "rgba(88, 60, 180, 0.20)", drift: 9 },
+    { x: 980, y: 520, r: 380, color: "rgba(20, 120, 160, 0.18)", drift: -7 },
+    { x: 640, y: 150, r: 260, color: "rgba(190, 60, 130, 0.12)", drift: 5 },
+    { x: 180, y: 640, r: 300, color: "rgba(30, 90, 200, 0.14)", drift: -11 },
+  ];
+  for (const nebula of nebulae) {
+    const nx = nebula.x + Math.sin(state.time * 0.05 + nebula.drift) * 26;
+    const ny = nebula.y + Math.cos(state.time * 0.04 + nebula.drift) * 18;
+    const glow = ctx.createRadialGradient(nx, ny, 0, nx, ny, nebula.r);
+    glow.addColorStop(0, nebula.color);
+    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(nx - nebula.r, ny - nebula.r, nebula.r * 2, nebula.r * 2);
+  }
+
+  const parallaxX = (state.player.x - ARENA.width / 2) * -0.03;
+  const parallaxY = (state.player.y - ARENA.height / 2) * -0.03;
+  for (const star of state.stars) {
+    if (star.size < 1.6) continue;
+    const alpha = 0.5 + 0.4 * Math.sin(state.time * 2.2 + star.twinkle * 2);
+    ctx.fillStyle = "rgba(255, 240, 200, " + alpha.toFixed(3) + ")";
+    ctx.beginPath();
+    ctx.arc(star.x + parallaxX, star.y + parallaxY, star.size * 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   ctx.strokeStyle = "rgba(55, 120, 190, 0.13)";
   ctx.lineWidth = 1;
   const grid = 64;
@@ -57,6 +84,15 @@ function drawBackground(ctx, state) {
   ctx.strokeStyle = "rgba(255, 209, 102, 0.5)";
   ctx.lineWidth = 3;
   ctx.strokeRect(ARENA.margin - 8, ARENA.top + 4, ARENA.width - (ARENA.margin - 8) * 2, ARENA.height - ARENA.top - ARENA.margin + 4);
+
+  const vignette = ctx.createRadialGradient(
+    ARENA.width / 2, ARENA.height / 2, ARENA.height * 0.42,
+    ARENA.width / 2, ARENA.height / 2, ARENA.height * 0.95
+  );
+  vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
+  vignette.addColorStop(1, "rgba(0, 0, 0, 0.42)");
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, ARENA.width, ARENA.height);
 }
 
 function drawHud(ctx, state) {
@@ -114,6 +150,15 @@ function drawPlayer(ctx, state) {
   ctx.arc(player.x, player.y, player.radius + 34, 0, Math.PI * 2);
   ctx.stroke();
 
+  const engineGlow = ctx.createRadialGradient(player.x, player.y, 0, player.x, player.y, player.radius * 3.4);
+  engineGlow.addColorStop(0, "rgba(124, 252, 155, 0.34)");
+  engineGlow.addColorStop(0.55, "rgba(55, 213, 255, 0.16)");
+  engineGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = engineGlow;
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.radius * 3.4, 0, Math.PI * 2);
+  ctx.fill();
+
   if (player.shieldTimer > 0) {
     const pulse = 1 + Math.sin(state.time * 10) * 0.06;
     ctx.strokeStyle = "rgba(55, 213, 255, 0.85)";
@@ -144,11 +189,19 @@ function drawPlayer(ctx, state) {
 }
 
 function drawEnemy(ctx, enemy, time) {
+  const halo = ctx.createRadialGradient(enemy.x, enemy.y, 0, enemy.x, enemy.y, enemy.radius * 2.6);
+  halo.addColorStop(0, enemy.color + "55");
+  halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(enemy.x, enemy.y, enemy.radius * 2.6, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.save();
   ctx.translate(enemy.x, enemy.y);
   const flashMix = enemy.flash > 0.4;
   ctx.shadowColor = enemy.color;
-  ctx.shadowBlur = 12;
+  ctx.shadowBlur = 18;
 
   if (enemy.kind === "dart") {
     ctx.rotate(enemy.angle);
@@ -267,10 +320,19 @@ function drawParticles(ctx, state) {
 }
 
 function drawFloaters(ctx, state) {
-  for (const floater of state.floaters) {
+  const placed = [];
+  const ordered = [...state.floaters].sort((a, b) => a.y - b.y);
+  for (const floater of ordered) {
+    let y = floater.y;
+    for (const other of placed) {
+      if (Math.abs(other.x - floater.x) < 150 && Math.abs(other.y - y) < 22) {
+        y = other.y + 22;
+      }
+    }
+    placed.push({ x: floater.x, y });
     const alpha = Math.max(0, floater.life / floater.maxLife);
     ctx.globalAlpha = alpha;
-    text(ctx, floater.text, floater.x, floater.y, floater.size, floater.color, "center", 900);
+    text(ctx, floater.text, floater.x, y, floater.size, floater.color, "center", 900);
   }
   ctx.globalAlpha = 1;
 }
